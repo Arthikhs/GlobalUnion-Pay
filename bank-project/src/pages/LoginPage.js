@@ -21,7 +21,12 @@ export default function LoginPage() {
         localStorage.setItem('token', data.token);
         localStorage.setItem('employeeName', data.name);
         localStorage.setItem('employeeId', data.employeeId);
-        navigate('/dashboard');
+        localStorage.setItem('role', data.role);
+        if (data.role === 'CUSTOMER') {
+          navigate('/customer-dashboard');
+        } else {
+          navigate('/dashboard');
+        }
       } else {
         setError(data.message || 'Invalid Employee ID or Password.');
       }
@@ -135,7 +140,9 @@ export default function LoginPage() {
           </form>
 
           <div className="hint-box">
-            <span>Demo credentials:</span>&nbsp; ID: <code>EMP001</code> &nbsp;|&nbsp; Password: <code>bank@1234</code>
+            <span>Employee:</span>&nbsp; ID: <code>EMP001</code> &nbsp;|&nbsp; Password: <code>bank@1234</code>
+            <br />
+            <span>Customer:</span>&nbsp; ID: <code>CUST001</code> &nbsp;|&nbsp; Password: <code>cust@1234</code>
           </div>
 
           <p className="footer-text">© 2025 GlobalUnion Bank. All rights reserved.</p>

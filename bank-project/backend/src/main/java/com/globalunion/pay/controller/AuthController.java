@@ -32,7 +32,8 @@ public class AuthController {
                 "success", true,
                 "token", token,
                 "employeeId", emp.getEmployeeId(),
-                "name", emp.getName()
+                "name", emp.getName(),
+                "role", emp.getRole()
             ));
         }
         return ResponseEntity.status(401).body(Map.of("success", false, "message", "Invalid Employee ID or Password."));
