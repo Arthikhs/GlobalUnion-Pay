@@ -64,23 +64,34 @@ export default function LoginPage() {
     setLoading(false);
   };
 
-  const handleSendOtp = (e) => {
+  const handleSendOtp = async (e) => {
     e.preventDefault(); setMsg({ text: '', ok: true });
     if (!/^\d{10}$/.test(regPhone)) return setMsg({ text: 'Enter a valid 10-digit phone number.', ok: false });
     if (!regName.trim()) return setMsg({ text: 'Enter your full name.', ok: false });
     if (regPass.length < 6) return setMsg({ text: 'Password must be at least 6 characters.', ok: false });
     if (regPass !== regPass2) return setMsg({ text: 'Passwords do not match.', ok: false });
-    const generated = Math.floor(100000 + Math.random() * 900000).toString();
-    setOtp(generated);
-    setOtpSent(true);
-    setMsg({ text: `Your OTP: ${generated}`, ok: true });
+    setLoading(true);
+    try {
+      const res = await fetch(`${API}/api/auth/send-otp`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone: regPhone.trim(), type: 'register' })
+      });
+      const data = await res.json();
+      if (data.success) { setOtpSent(true); setMsg({ text: 'OTP sent to your phone.', ok: true }); }
+      else setMsg({ text: data.message, ok: false });
+    } catch { setMsg({ text: 'Cannot connect to server.', ok: false }); }
+    setLoading(false);
   };
 
   const handleRegister = async (e) => {
-    e.preventDefault(); setMsg({ text: '', ok: true });
-    if (otpInput !== otp) return setMsg({ text: 'Invalid OTP. Please try again.', ok: false });
-    setLoading(true);
+    e.preventDefault(); setMsg({ text: '', ok: true }); setLoading(true);
     try {
+      const verifyRes = await fetch(`${API}/api/auth/verify-otp`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone: regPhone.trim(), otp: otpInput })
+      });
+      const verifyData = await verifyRes.json();
+      if (!verifyData.success) { setMsg({ text: verifyData.message, ok: false }); setLoading(false); return; }
       const res = await fetch(`${API}/api/auth/register`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: regName.trim(), phone: regPhone.trim(), password: regPass })
@@ -115,10 +126,18 @@ export default function LoginPage() {
     setLoading(false);
   };
 
-  const handleForgotVerifyOtp = (e) => {
-    e.preventDefault();
-    if (frgOtpInput !== frgOtp) return setMsg({ text: 'Invalid OTP. Please try again.', ok: false });
-    setFrgVerified(true); setMsg({ text: '', ok: true });
+  const handleForgotVerifyOtp = async (e) => {
+    e.preventDefault(); setMsg({ text: '', ok: true }); setLoading(true);
+    try {
+      const res = await fetch(`${API}/api/auth/verify-otp`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone: frgPhone.trim(), otp: frgOtpInput })
+      });
+      const data = await res.json();
+      if (data.success) { setFrgVerified(true); setMsg({ text: '', ok: true }); }
+      else setMsg({ text: data.message, ok: false });
+    } catch { setMsg({ text: 'Cannot connect to server.', ok: false }); }
+    setLoading(false);
   };
 
   const handleForgot = async (e) => {

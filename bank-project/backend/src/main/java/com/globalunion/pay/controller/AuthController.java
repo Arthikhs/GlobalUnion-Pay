@@ -8,8 +8,13 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -18,6 +23,43 @@ public class AuthController {
     @Autowired EmployeeRepository employeeRepo;
     @Autowired PasswordEncoder passwordEncoder;
     @Autowired JwtUtil jwtUtil;
+
+    private final Map<String, String> otpStore = new ConcurrentHashMap<>();
+    private static final String FAST2SMS_KEY = "PERUFukL4p58o2jQKxN36letIJ0OHdqMTVmXA7yBiCwrDaWcnvkhwXGFLUiWsDaeZ8TVunyOoAzJb0r5";
+
+    private void sendSmsOtp(String phone, String otp) {
+        try {
+            String url = "https://www.fast2sms.com/dev/bulkV2?authorization=" + FAST2SMS_KEY
+                + "&route=q&message=Your+GlobalUnion+Bank+OTP+is+" + otp + "+Valid+for+5+minutes"
+                + "&language=english&flash=0&numbers=" + phone;
+            HttpRequest req = HttpRequest.newBuilder().uri(URI.create(url)).GET().build();
+            HttpClient.newHttpClient().send(req, HttpResponse.BodyHandlers.ofString());
+        } catch (Exception ignored) {}
+    }
+
+    @PostMapping("/send-otp")
+    public ResponseEntity<?> sendOtp(@RequestBody Map<String, String> body) {
+        String phone = body.get("phone");
+        String type = body.get("type"); // "register" or "reset"
+        if (phone == null || !phone.matches("\\d{10}"))
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", "Enter a valid 10-digit phone number."));
+        if ("register".equals(type) && employeeRepo.existsByPhone(phone))
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", "Phone number already registered."));
+        String otp = String.valueOf((int)(Math.random() * 900000) + 100000);
+        otpStore.put(phone, otp);
+        sendSmsOtp(phone, otp);
+        return ResponseEntity.ok(Map.of("success", true, "message", "OTP sent successfully."));
+    }
+
+    @PostMapping("/verify-otp")
+    public ResponseEntity<?> verifyOtp(@RequestBody Map<String, String> body) {
+        String phone = body.get("phone");
+        String otp = body.get("otp");
+        if (!otp.equals(otpStore.get(phone)))
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", "Invalid OTP."));
+        otpStore.remove(phone);
+        return ResponseEntity.ok(Map.of("success", true));
+    }
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody Map<String, String> body) {
@@ -64,7 +106,10 @@ public class AuthController {
         Optional<Employee> empOpt = employeeRepo.findByEmployeeId(empId);
         if (empOpt.isEmpty() || !phone.equals(empOpt.get().getPhone()))
             return ResponseEntity.badRequest().body(Map.of("success", false, "message", "Employee ID or Phone number does not match."));
-        return ResponseEntity.ok(Map.of("success", true));
+        String otp = String.valueOf((int)(Math.random() * 900000) + 100000);
+        otpStore.put(phone, otp);
+        sendSmsOtp(phone, otp);
+        return ResponseEntity.ok(Map.of("success", true, "message", "OTP sent successfully."));
     }
 
     @PostMapping("/reset-password")
