@@ -77,7 +77,7 @@ export default function LoginPage() {
         body: JSON.stringify({ phone: regPhone.trim(), type: 'register' })
       });
       const data = await res.json();
-      if (data.success) { setOtpSent(true); setMsg({ text: 'OTP sent to your phone.', ok: true }); }
+      if (data.success) { setOtpSent(true); setMsg({ text: `OTP sent to your phone. (Demo: ${data.otp})`, ok: true }); }
       else setMsg({ text: data.message, ok: false });
     } catch { setMsg({ text: 'Cannot connect to server.', ok: false }); }
     setLoading(false);
@@ -117,10 +117,8 @@ export default function LoginPage() {
       });
       const data = await res.json();
       if (data.success) {
-        const generated = Math.floor(100000 + Math.random() * 900000).toString();
-        setFrgOtp(generated);
         setFrgOtpSent(true);
-        setMsg({ text: `Your OTP: ${generated}`, ok: true });
+        setMsg({ text: `OTP sent to your phone. (Demo: ${data.otp})`, ok: true });
       } else setMsg({ text: data.message, ok: false });
     } catch { setMsg({ text: 'Cannot connect to server.', ok: false }); }
     setLoading(false);

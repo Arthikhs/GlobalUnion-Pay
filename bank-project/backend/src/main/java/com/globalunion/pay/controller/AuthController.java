@@ -50,7 +50,7 @@ public class AuthController {
         OtpStore store = new OtpStore(); store.setPhone(phone); store.setOtp(otp);
         otpStoreRepo.save(store);
         sendSmsOtp(phone, otp);
-        return ResponseEntity.ok(Map.of("success", true, "message", "OTP sent successfully."));
+        return ResponseEntity.ok(Map.of("success", true, "message", "OTP sent successfully.", "otp", otp));
     }
 
     @PostMapping("/verify-otp")
@@ -112,7 +112,7 @@ public class AuthController {
         OtpStore store = new OtpStore(); store.setPhone(phone); store.setOtp(otp);
         otpStoreRepo.save(store);
         sendSmsOtp(phone, otp);
-        return ResponseEntity.ok(Map.of("success", true, "message", "OTP sent successfully."));
+        return ResponseEntity.ok(Map.of("success", true, "message", "OTP sent successfully.", "otp", otp));
     }
 
     @PostMapping("/reset-password")
