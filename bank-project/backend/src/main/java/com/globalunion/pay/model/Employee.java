@@ -12,4 +12,6 @@ public class Employee {
     private String password;
     private String name;
     private String role;
+    @Column(unique = true)
+    private String phone;
 }

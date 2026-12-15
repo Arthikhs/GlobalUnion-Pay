@@ -14,10 +14,14 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
 
   // register
-  const [regId, setRegId] = useState('');
   const [regName, setRegName] = useState('');
+  const [regPhone, setRegPhone] = useState('');
   const [regPass, setRegPass] = useState('');
   const [regPass2, setRegPass2] = useState('');
+  const [otpSent, setOtpSent] = useState(false);
+  const [otp, setOtp] = useState('');
+  const [otpInput, setOtpInput] = useState('');
+  const [generatedEmpId, setGeneratedEmpId] = useState('');
 
   // forgot
   const [frgId, setFrgId] = useState('');
@@ -27,7 +31,10 @@ export default function LoginPage() {
   const [msg, setMsg] = useState({ text: '', ok: true });
   const [loading, setLoading] = useState(false);
 
-  const switchMode = (m) => { setMode(m); setMsg({ text: '', ok: true }); };
+  const switchMode = (m) => {
+    setMode(m); setMsg({ text: '', ok: true });
+    setOtpSent(false); setOtp(''); setOtpInput(''); setGeneratedEmpId('');
+  };
 
   const handleLogin = async (e) => {
     e.preventDefault(); setMsg({ text: '', ok: true }); setLoading(true);
@@ -45,18 +52,34 @@ export default function LoginPage() {
     setLoading(false);
   };
 
+  const handleSendOtp = (e) => {
+    e.preventDefault(); setMsg({ text: '', ok: true });
+    if (!/^\d{10}$/.test(regPhone)) return setMsg({ text: 'Enter a valid 10-digit phone number.', ok: false });
+    if (!regName.trim()) return setMsg({ text: 'Enter your full name.', ok: false });
+    if (regPass.length < 6) return setMsg({ text: 'Password must be at least 6 characters.', ok: false });
+    if (regPass !== regPass2) return setMsg({ text: 'Passwords do not match.', ok: false });
+    const generated = Math.floor(100000 + Math.random() * 900000).toString();
+    setOtp(generated);
+    setOtpSent(true);
+    setMsg({ text: `OTP sent! (Demo OTP: ${generated})`, ok: true });
+  };
+
   const handleRegister = async (e) => {
     e.preventDefault(); setMsg({ text: '', ok: true });
-    if (regPass !== regPass2) return setMsg({ text: 'Passwords do not match.', ok: false });
+    if (otpInput !== otp) return setMsg({ text: 'Invalid OTP. Please try again.', ok: false });
     setLoading(true);
     try {
       const res = await fetch(`${API}/api/auth/register`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ employeeId: regId.trim(), name: regName.trim(), password: regPass })
+        body: JSON.stringify({ name: regName.trim(), phone: regPhone.trim(), password: regPass })
       });
       const data = await res.json();
-      setMsg({ text: data.message, ok: data.success });
-      if (data.success) { setRegId(''); setRegName(''); setRegPass(''); setRegPass2(''); }
+      if (data.success) {
+        setGeneratedEmpId(data.employeeId);
+        setMsg({ text: `Account created! Your Employee ID: ${data.employeeId}`, ok: true });
+        setRegName(''); setRegPhone(''); setRegPass(''); setRegPass2('');
+        setOtpSent(false); setOtp(''); setOtpInput('');
+      } else setMsg({ text: data.message, ok: false });
     } catch { setMsg({ text: 'Cannot connect to server.', ok: false }); }
     setLoading(false);
   };
@@ -164,49 +187,85 @@ export default function LoginPage() {
           {mode === 'register' && (
             <>
               <h2 className="login-title">Create Employee ID</h2>
-              <p className="login-subtitle">Register a new employee account</p>
-              <form onSubmit={handleRegister}>
-                <div className="form-group">
-                  <label className="form-label">Employee ID</label>
-                  <div className="input-wrapper">
-                    <svg xmlns="http://www.w3.org/2000/svg" className="input-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                    </svg>
-                    <input type="text" placeholder="e.g. EMP002" value={regId} onChange={e => setRegId(e.target.value)} required />
+              <p className="login-subtitle">Your Employee ID will be auto-generated as EMP + Phone Number</p>
+
+              {!otpSent ? (
+                <form onSubmit={handleSendOtp}>
+                  <div className="form-group">
+                    <label className="form-label">Full Name</label>
+                    <div className="input-wrapper">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="input-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5.121 17.804A9 9 0 1112 21a9 9 0 01-6.879-3.196z" />
+                      </svg>
+                      <input type="text" placeholder="Enter Full Name" value={regName} onChange={e => setRegName(e.target.value)} required />
+                    </div>
                   </div>
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Full Name</label>
-                  <div className="input-wrapper">
-                    <svg xmlns="http://www.w3.org/2000/svg" className="input-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5.121 17.804A9 9 0 1112 21a9 9 0 01-6.879-3.196z" />
-                    </svg>
-                    <input type="text" placeholder="Enter Full Name" value={regName} onChange={e => setRegName(e.target.value)} required />
+                  <div className="form-group">
+                    <label className="form-label">Phone Number</label>
+                    <div className="input-wrapper">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="input-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                      </svg>
+                      <input type="tel" placeholder="10-digit Phone Number" maxLength={10} value={regPhone} onChange={e => setRegPhone(e.target.value.replace(/\D/g, ''))} required />
+                    </div>
                   </div>
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Password</label>
-                  <div className="input-wrapper">
-                    <svg xmlns="http://www.w3.org/2000/svg" className="input-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                    </svg>
-                    <input type="password" placeholder="Set Password" value={regPass} onChange={e => setRegPass(e.target.value)} required />
+                  {regPhone.length === 10 && (
+                    <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 8, padding: '8px 12px', marginBottom: 12, fontSize: 13, color: '#1d4ed8' }}>
+                      Your Employee ID will be: <strong>EMP{regPhone}</strong>
+                    </div>
+                  )}
+                  <div className="form-group">
+                    <label className="form-label">Password</label>
+                    <div className="input-wrapper">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="input-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                      </svg>
+                      <input type="password" placeholder="Set Password" value={regPass} onChange={e => setRegPass(e.target.value)} required />
+                    </div>
                   </div>
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Confirm Password</label>
-                  <div className="input-wrapper">
-                    <svg xmlns="http://www.w3.org/2000/svg" className="input-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                    </svg>
-                    <input type="password" placeholder="Confirm Password" value={regPass2} onChange={e => setRegPass2(e.target.value)} required />
+                  <div className="form-group">
+                    <label className="form-label">Confirm Password</label>
+                    <div className="input-wrapper">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="input-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                      </svg>
+                      <input type="password" placeholder="Confirm Password" value={regPass2} onChange={e => setRegPass2(e.target.value)} required />
+                    </div>
                   </div>
+                  {msg.text && <div className={msg.ok ? 'success-box' : 'error-box'}>{msg.text}</div>}
+                  <button type="submit" className="submit-btn">Send OTP</button>
+                </form>
+              ) : (
+                <form onSubmit={handleRegister}>
+                  <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 8, padding: '8px 12px', marginBottom: 12, fontSize: 13, color: '#1d4ed8' }}>
+                    OTP sent to <strong>{regPhone}</strong> — Employee ID will be: <strong>EMP{regPhone}</strong>
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">Enter OTP</label>
+                    <div className="input-wrapper">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="input-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                      </svg>
+                      <input type="text" placeholder="Enter 6-digit OTP" maxLength={6} value={otpInput} onChange={e => setOtpInput(e.target.value.replace(/\D/g, ''))} required />
+                    </div>
+                  </div>
+                  {msg.text && <div className={msg.ok ? 'success-box' : 'error-box'}>{msg.text}</div>}
+                  <button type="submit" className="submit-btn" disabled={loading}>
+                    {loading ? <><div className="spinner" /> Creating...</> : 'Create Account'}
+                  </button>
+                  <button type="button"
+                    style={{ width: '100%', marginTop: 8, padding: '10px', borderRadius: 8, border: '1px solid #e2e8f0', background: '#f8fafc', cursor: 'pointer', fontSize: 13, color: '#64748b' }}
+                    onClick={() => { setOtpSent(false); setOtpInput(''); setMsg({ text: '', ok: true }); }}>
+                    ← Back
+                  </button>
+                </form>
+              )}
+
+              {generatedEmpId && (
+                <div style={{ marginTop: 12, background: '#f0fdf4', border: '1px solid #86efac', borderRadius: 8, padding: '10px 14px', fontSize: 13, color: '#166534' }}>
+                  ✅ Your Employee ID: <strong>{generatedEmpId}</strong> — Save this to login!
                 </div>
-                {msg.text && <div className={msg.ok ? 'success-box' : 'error-box'}>{msg.text}</div>}
-                <button type="submit" className="submit-btn" disabled={loading}>
-                  {loading ? <><div className="spinner" /> Creating...</> : 'Create Account'}
-                </button>
-              </form>
+              )}
             </>
           )}
 

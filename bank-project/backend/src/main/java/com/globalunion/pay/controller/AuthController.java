@@ -37,18 +37,24 @@ public class AuthController {
 
     @PostMapping("/register")
     public ResponseEntity<?> register(@RequestBody Map<String, String> body) {
-        String empId = body.get("employeeId");
         String name = body.get("name");
+        String phone = body.get("phone");
         String password = body.get("password");
-        if (employeeRepo.findByEmployeeId(empId).isPresent())
+        if (phone == null || !phone.matches("\\d{10}"))
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", "Enter a valid 10-digit phone number."));
+        if (employeeRepo.existsByPhone(phone))
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", "Phone number already registered."));
+        String empId = "EMP" + phone;
+        if (employeeRepo.existsByEmployeeId(empId))
             return ResponseEntity.badRequest().body(Map.of("success", false, "message", "Employee ID already exists."));
         Employee emp = new Employee();
         emp.setEmployeeId(empId);
         emp.setName(name);
+        emp.setPhone(phone);
         emp.setPassword(passwordEncoder.encode(password));
         emp.setRole("EMPLOYEE");
         employeeRepo.save(emp);
-        return ResponseEntity.ok(Map.of("success", true, "message", "Account created successfully."));
+        return ResponseEntity.ok(Map.of("success", true, "message", "Account created successfully.", "employeeId", empId));
     }
 
     @PostMapping("/reset-password")
