@@ -35,6 +35,8 @@ export default function LoginPage() {
   const [frgVerified, setFrgVerified] = useState(false);
   const [frgPass, setFrgPass] = useState('');
   const [frgPass2, setFrgPass2] = useState('');
+  const [showFrgPass, setShowFrgPass] = useState(false);
+  const [showFrgPass2, setShowFrgPass2] = useState(false);
 
   const [msg, setMsg] = useState({ text: '', ok: true });
   const [loading, setLoading] = useState(false);
@@ -42,7 +44,7 @@ export default function LoginPage() {
   const switchMode = (m) => {
     setMode(m); setMsg({ text: '', ok: true });
     setOtpSent(false); setOtp(''); setOtpInput(''); setGeneratedEmpId(''); setCreatedCreds(null);
-    setFrgId(''); setFrgPhone(''); setFrgOtp(''); setFrgOtpInput(''); setFrgOtpSent(false); setFrgVerified(false); setFrgPass(''); setFrgPass2('');
+    setFrgId(''); setFrgPhone(''); setFrgOtp(''); setFrgOtpInput(''); setFrgOtpSent(false); setFrgVerified(false); setFrgPass(''); setFrgPass2(''); setShowFrgPass(false); setShowFrgPass2(false);
   };
 
   const handleLogin = async (e) => {
@@ -355,7 +357,8 @@ export default function LoginPage() {
                         <svg xmlns="http://www.w3.org/2000/svg" className="input-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                         </svg>
-                        <input type="password" placeholder="New Password" value={frgPass} onChange={e => setFrgPass(e.target.value)} required />
+                        <input type={showFrgPass ? 'text' : 'password'} placeholder="New Password" value={frgPass} onChange={e => setFrgPass(e.target.value)} required />
+                        <EyeBtn show={showFrgPass} toggle={() => setShowFrgPass(!showFrgPass)} />
                       </div>
                     </div>
                     <div className="form-group">
@@ -364,7 +367,8 @@ export default function LoginPage() {
                         <svg xmlns="http://www.w3.org/2000/svg" className="input-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                         </svg>
-                        <input type="password" placeholder="Confirm New Password" value={frgPass2} onChange={e => setFrgPass2(e.target.value)} required />
+                        <input type={showFrgPass2 ? 'text' : 'password'} placeholder="Confirm New Password" value={frgPass2} onChange={e => setFrgPass2(e.target.value)} required />
+                        <EyeBtn show={showFrgPass2} toggle={() => setShowFrgPass2(!showFrgPass2)} />
                       </div>
                     </div>
                   </>
