@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { loginApi } from '../api';
 
-const API = 'http://localhost:8080';
+const API = 'http://localhost:8090';
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -22,6 +22,9 @@ export default function LoginPage() {
   const [otp, setOtp] = useState('');
   const [otpInput, setOtpInput] = useState('');
   const [generatedEmpId, setGeneratedEmpId] = useState('');
+  const [createdCreds, setCreatedCreds] = useState(null); // { empId, password }
+  const [showRegPass, setShowRegPass] = useState(false);
+  const [showRegPass2, setShowRegPass2] = useState(false);
 
   // forgot
   const [frgId, setFrgId] = useState('');
@@ -33,7 +36,7 @@ export default function LoginPage() {
 
   const switchMode = (m) => {
     setMode(m); setMsg({ text: '', ok: true });
-    setOtpSent(false); setOtp(''); setOtpInput(''); setGeneratedEmpId('');
+    setOtpSent(false); setOtp(''); setOtpInput(''); setGeneratedEmpId(''); setCreatedCreds(null);
   };
 
   const handleLogin = async (e) => {
@@ -61,7 +64,7 @@ export default function LoginPage() {
     const generated = Math.floor(100000 + Math.random() * 900000).toString();
     setOtp(generated);
     setOtpSent(true);
-    setMsg({ text: `OTP sent! (Demo OTP: ${generated})`, ok: true });
+    setMsg({ text: `Your OTP: ${generated}`, ok: true });
   };
 
   const handleRegister = async (e) => {
@@ -75,8 +78,7 @@ export default function LoginPage() {
       });
       const data = await res.json();
       if (data.success) {
-        setGeneratedEmpId(data.employeeId);
-        setMsg({ text: `Account created! Your Employee ID: ${data.employeeId}`, ok: true });
+        setCreatedCreds({ empId: data.employeeId, password: regPass });
         setRegName(''); setRegPhone(''); setRegPass(''); setRegPass2('');
         setOtpSent(false); setOtp(''); setOtpInput('');
       } else setMsg({ text: data.message, ok: false });
@@ -189,7 +191,24 @@ export default function LoginPage() {
               <h2 className="login-title">Create Employee ID</h2>
               <p className="login-subtitle">Your Employee ID will be auto-generated as EMP + Phone Number</p>
 
-              {!otpSent ? (
+              {createdCreds ? (
+                <div style={{ textAlign: 'center' }}>
+                  <div style={{ fontSize: 40, marginBottom: 12 }}>✅</div>
+                  <h3 style={{ color: '#166534', marginBottom: 16 }}>Account Created!</h3>
+                  <div style={{ background: '#f0fdf4', border: '1px solid #86efac', borderRadius: 10, padding: '16px', marginBottom: 16, textAlign: 'left' }}>
+                    <div style={{ marginBottom: 10, fontSize: 14 }}>
+                      <span style={{ color: '#64748b' }}>Employee ID</span><br />
+                      <strong style={{ fontSize: 16, color: '#1d4ed8' }}>{createdCreds.empId}</strong>
+                    </div>
+                    <div style={{ fontSize: 14 }}>
+                      <span style={{ color: '#64748b' }}>Password</span><br />
+                      <strong style={{ fontSize: 16, color: '#1d4ed8' }}>{createdCreds.password}</strong>
+                    </div>
+                  </div>
+                  <p style={{ fontSize: 12, color: '#ef4444', marginBottom: 16 }}>⚠️ Save these credentials. They won't be shown again.</p>
+                  <button className="submit-btn" onClick={() => switchMode('login')}>Go to Sign In →</button>
+                </div>
+              ) : !otpSent ? (
                 <form onSubmit={handleSendOtp}>
                   <div className="form-group">
                     <label className="form-label">Full Name</label>
@@ -209,18 +228,15 @@ export default function LoginPage() {
                       <input type="tel" placeholder="10-digit Phone Number" maxLength={10} value={regPhone} onChange={e => setRegPhone(e.target.value.replace(/\D/g, ''))} required />
                     </div>
                   </div>
-                  {regPhone.length === 10 && (
-                    <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 8, padding: '8px 12px', marginBottom: 12, fontSize: 13, color: '#1d4ed8' }}>
-                      Your Employee ID will be: <strong>EMP{regPhone}</strong>
-                    </div>
-                  )}
+
                   <div className="form-group">
                     <label className="form-label">Password</label>
                     <div className="input-wrapper">
                       <svg xmlns="http://www.w3.org/2000/svg" className="input-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                       </svg>
-                      <input type="password" placeholder="Set Password" value={regPass} onChange={e => setRegPass(e.target.value)} required />
+                      <input type={showRegPass ? 'text' : 'password'} placeholder="Set Password" value={regPass} onChange={e => setRegPass(e.target.value)} required />
+                    <EyeBtn show={showRegPass} toggle={() => setShowRegPass(!showRegPass)} />
                     </div>
                   </div>
                   <div className="form-group">
@@ -229,7 +245,8 @@ export default function LoginPage() {
                       <svg xmlns="http://www.w3.org/2000/svg" className="input-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                       </svg>
-                      <input type="password" placeholder="Confirm Password" value={regPass2} onChange={e => setRegPass2(e.target.value)} required />
+                      <input type={showRegPass2 ? 'text' : 'password'} placeholder="Confirm Password" value={regPass2} onChange={e => setRegPass2(e.target.value)} required />
+                      <EyeBtn show={showRegPass2} toggle={() => setShowRegPass2(!showRegPass2)} />
                     </div>
                   </div>
                   {msg.text && <div className={msg.ok ? 'success-box' : 'error-box'}>{msg.text}</div>}
@@ -237,9 +254,7 @@ export default function LoginPage() {
                 </form>
               ) : (
                 <form onSubmit={handleRegister}>
-                  <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 8, padding: '8px 12px', marginBottom: 12, fontSize: 13, color: '#1d4ed8' }}>
-                    OTP sent to <strong>{regPhone}</strong> — Employee ID will be: <strong>EMP{regPhone}</strong>
-                  </div>
+
                   <div className="form-group">
                     <label className="form-label">Enter OTP</label>
                     <div className="input-wrapper">
@@ -261,11 +276,6 @@ export default function LoginPage() {
                 </form>
               )}
 
-              {generatedEmpId && (
-                <div style={{ marginTop: 12, background: '#f0fdf4', border: '1px solid #86efac', borderRadius: 8, padding: '10px 14px', fontSize: 13, color: '#166534' }}>
-                  ✅ Your Employee ID: <strong>{generatedEmpId}</strong> — Save this to login!
-                </div>
-              )}
             </>
           )}
 
@@ -310,9 +320,11 @@ export default function LoginPage() {
             </>
           )}
 
-          <div className="hint-box">
-            <span>Employee:</span>&nbsp; ID: <code>EMP001</code> &nbsp;|&nbsp; Password: <code>bank@1234</code>
-          </div>
+          {mode === 'login' && (
+            <div className="hint-box">
+              <span>Employee:</span>&nbsp; ID: <code>EMP001</code> &nbsp;|&nbsp; Password: <code>bank@1234</code>
+            </div>
+          )}
           <p className="footer-text">© 2025 GlobalUnion Bank. All rights reserved.</p>
         </div>
       </div>
