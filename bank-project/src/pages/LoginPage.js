@@ -401,11 +401,7 @@ export default function LoginPage() {
             </>
           )}
 
-          {mode === 'login' && (
-            <div className="hint-box">
-              <span>Employee:</span>&nbsp; ID: <code>EMP001</code> &nbsp;|&nbsp; Password: <code>bank@1234</code>
-            </div>
-          )}
+
           <p className="footer-text">© 2025 GlobalUnion Bank. All rights reserved.</p>
         </div>
       </div>
