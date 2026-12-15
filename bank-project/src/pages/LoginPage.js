@@ -37,6 +37,7 @@ export default function LoginPage() {
   const [frgPass2, setFrgPass2] = useState('');
   const [showFrgPass, setShowFrgPass] = useState(false);
   const [showFrgPass2, setShowFrgPass2] = useState(false);
+  const [resetDone, setResetDone] = useState(false);
 
   const [msg, setMsg] = useState({ text: '', ok: true });
   const [loading, setLoading] = useState(false);
@@ -44,7 +45,7 @@ export default function LoginPage() {
   const switchMode = (m) => {
     setMode(m); setMsg({ text: '', ok: true });
     setOtpSent(false); setOtp(''); setOtpInput(''); setGeneratedEmpId(''); setCreatedCreds(null);
-    setFrgId(''); setFrgPhone(''); setFrgOtp(''); setFrgOtpInput(''); setFrgOtpSent(false); setFrgVerified(false); setFrgPass(''); setFrgPass2(''); setShowFrgPass(false); setShowFrgPass2(false);
+    setFrgId(''); setFrgPhone(''); setFrgOtp(''); setFrgOtpInput(''); setFrgOtpSent(false); setFrgVerified(false); setFrgPass(''); setFrgPass2(''); setShowFrgPass(false); setShowFrgPass2(false); setResetDone(false);
   };
 
   const handleLogin = async (e) => {
@@ -131,7 +132,7 @@ export default function LoginPage() {
         body: JSON.stringify({ employeeId: frgId.trim(), newPassword: frgPass })
       });
       const data = await res.json();
-      if (data.success) { switchMode('login'); }
+      if (data.success) { setResetDone(true); }
       else setMsg({ text: data.message, ok: false });
     } catch { setMsg({ text: 'Cannot connect to server.', ok: false }); }
     setLoading(false);
@@ -319,6 +320,24 @@ export default function LoginPage() {
             <>
               <h2 className="login-title">Reset Password</h2>
               <p className="login-subtitle">Verify your identity to reset password</p>
+              {resetDone ? (
+                <div style={{ textAlign: 'center' }}>
+                  <div style={{ fontSize: 40, marginBottom: 12 }}>✅</div>
+                  <h3 style={{ color: '#166534', marginBottom: 16 }}>Password Reset!</h3>
+                  <div style={{ background: '#f0fdf4', border: '1px solid #86efac', borderRadius: 10, padding: '16px', marginBottom: 16, textAlign: 'left' }}>
+                    <div style={{ marginBottom: 10, fontSize: 14 }}>
+                      <span style={{ color: '#64748b' }}>Employee ID</span><br />
+                      <strong style={{ fontSize: 16, color: '#1d4ed8' }}>{frgId}</strong>
+                    </div>
+                    <div style={{ fontSize: 14 }}>
+                      <span style={{ color: '#64748b' }}>New Password</span><br />
+                      <strong style={{ fontSize: 16, color: '#1d4ed8' }}>{frgPass}</strong>
+                    </div>
+                  </div>
+                  <p style={{ fontSize: 12, color: '#ef4444', marginBottom: 16 }}>⚠️ Save these credentials. They won't be shown again.</p>
+                  <button className="submit-btn" onClick={() => switchMode('login')}>Go to Sign In →</button>
+                </div>
+              ) : (
               <form onSubmit={frgVerified ? handleForgot : frgOtpSent ? handleForgotVerifyOtp : handleForgotSendOtp}>
                 <div className="form-group">
                   <label className="form-label">Employee ID</label>
@@ -378,6 +397,7 @@ export default function LoginPage() {
                   {loading ? <><div className="spinner" /> Please wait...</> : frgVerified ? 'Reset Password' : frgOtpSent ? 'Verify OTP' : 'Send OTP'}
                 </button>
               </form>
+              )}
             </>
           )}
 
