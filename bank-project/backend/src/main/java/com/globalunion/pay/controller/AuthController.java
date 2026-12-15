@@ -57,6 +57,16 @@ public class AuthController {
         return ResponseEntity.ok(Map.of("success", true, "message", "Account created successfully.", "employeeId", empId));
     }
 
+    @PostMapping("/verify-reset")
+    public ResponseEntity<?> verifyReset(@RequestBody Map<String, String> body) {
+        String empId = body.get("employeeId");
+        String phone = body.get("phone");
+        Optional<Employee> empOpt = employeeRepo.findByEmployeeId(empId);
+        if (empOpt.isEmpty() || !phone.equals(empOpt.get().getPhone()))
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", "Employee ID or Phone number does not match."));
+        return ResponseEntity.ok(Map.of("success", true));
+    }
+
     @PostMapping("/reset-password")
     public ResponseEntity<?> resetPassword(@RequestBody Map<String, String> body) {
         String empId = body.get("employeeId");
