@@ -317,77 +317,63 @@ export default function LoginPage() {
             <>
               <h2 className="login-title">Reset Password</h2>
               <p className="login-subtitle">Verify your identity to reset password</p>
-
-              {!frgOtpSent ? (
-                <form onSubmit={handleForgotSendOtp}>
-                  <div className="form-group">
-                    <label className="form-label">Employee ID</label>
-                    <div className="input-wrapper">
-                      <svg xmlns="http://www.w3.org/2000/svg" className="input-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                      </svg>
-                      <input type="text" placeholder="Enter Employee ID" value={frgId} onChange={e => setFrgId(e.target.value)} required />
-                    </div>
+              <form onSubmit={frgVerified ? handleForgot : frgOtpSent ? handleForgotVerifyOtp : handleForgotSendOtp}>
+                <div className="form-group">
+                  <label className="form-label">Employee ID</label>
+                  <div className="input-wrapper">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="input-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                    </svg>
+                    <input type="text" placeholder="Enter Employee ID" value={frgId} onChange={e => setFrgId(e.target.value)} disabled={frgOtpSent} required />
                   </div>
-                  <div className="form-group">
-                    <label className="form-label">Registered Phone Number</label>
-                    <div className="input-wrapper">
-                      <svg xmlns="http://www.w3.org/2000/svg" className="input-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
-                      </svg>
-                      <input type="tel" placeholder="10-digit Phone Number" maxLength={10} value={frgPhone} onChange={e => setFrgPhone(e.target.value.replace(/\D/g, ''))} required />
-                    </div>
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Registered Phone Number</label>
+                  <div className="input-wrapper">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="input-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                    </svg>
+                    <input type="tel" placeholder="10-digit Phone Number" maxLength={10} value={frgPhone} onChange={e => setFrgPhone(e.target.value.replace(/\D/g, ''))} disabled={frgOtpSent} required />
                   </div>
-                  {msg.text && <div className={msg.ok ? 'success-box' : 'error-box'}>{msg.text}</div>}
-                  <button type="submit" className="submit-btn" disabled={loading}>
-                    {loading ? <><div className="spinner" /> Verifying...</> : 'Send OTP'}
-                  </button>
-                </form>
-              ) : !frgVerified ? (
-                <form onSubmit={handleForgotVerifyOtp}>
+                </div>
+                {frgOtpSent && (
                   <div className="form-group">
                     <label className="form-label">Enter OTP</label>
                     <div className="input-wrapper">
                       <svg xmlns="http://www.w3.org/2000/svg" className="input-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
                       </svg>
-                      <input type="text" placeholder="Enter 6-digit OTP" maxLength={6} value={frgOtpInput} onChange={e => setFrgOtpInput(e.target.value.replace(/\D/g, ''))} required />
+                      <input type="text" placeholder="Enter 6-digit OTP" maxLength={6} value={frgOtpInput} onChange={e => setFrgOtpInput(e.target.value.replace(/\D/g, ''))} disabled={frgVerified} required />
                     </div>
                   </div>
-                  {msg.text && <div className={msg.ok ? 'success-box' : 'error-box'}>{msg.text}</div>}
-                  <button type="submit" className="submit-btn">Verify OTP</button>
-                  <button type="button"
-                    style={{ width: '100%', marginTop: 8, padding: '10px', borderRadius: 8, border: '1px solid #e2e8f0', background: '#f8fafc', cursor: 'pointer', fontSize: 13, color: '#64748b' }}
-                    onClick={() => { setFrgOtpSent(false); setFrgOtpInput(''); setMsg({ text: '', ok: true }); }}>
-                    ← Back
-                  </button>
-                </form>
-              ) : (
-                <form onSubmit={handleForgot}>
-                  <div className="form-group">
-                    <label className="form-label">New Password</label>
-                    <div className="input-wrapper">
-                      <svg xmlns="http://www.w3.org/2000/svg" className="input-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                      </svg>
-                      <input type="password" placeholder="New Password" value={frgPass} onChange={e => setFrgPass(e.target.value)} required />
+                )}
+                {frgVerified && (
+                  <>
+                    <div className="form-group">
+                      <label className="form-label">New Password</label>
+                      <div className="input-wrapper">
+                        <svg xmlns="http://www.w3.org/2000/svg" className="input-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                        </svg>
+                        <input type="password" placeholder="New Password" value={frgPass} onChange={e => setFrgPass(e.target.value)} required />
+                      </div>
                     </div>
-                  </div>
-                  <div className="form-group">
-                    <label className="form-label">Confirm New Password</label>
-                    <div className="input-wrapper">
-                      <svg xmlns="http://www.w3.org/2000/svg" className="input-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                      </svg>
-                      <input type="password" placeholder="Confirm New Password" value={frgPass2} onChange={e => setFrgPass2(e.target.value)} required />
+                    <div className="form-group">
+                      <label className="form-label">Confirm New Password</label>
+                      <div className="input-wrapper">
+                        <svg xmlns="http://www.w3.org/2000/svg" className="input-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                        </svg>
+                        <input type="password" placeholder="Confirm New Password" value={frgPass2} onChange={e => setFrgPass2(e.target.value)} required />
+                      </div>
                     </div>
-                  </div>
-                  {msg.text && <div className={msg.ok ? 'success-box' : 'error-box'}>{msg.text}</div>}
-                  <button type="submit" className="submit-btn" disabled={loading}>
-                    {loading ? <><div className="spinner" /> Resetting...</> : 'Reset Password'}
-                  </button>
-                </form>
-              )}
+                  </>
+                )}
+                {msg.text && <div className={msg.ok ? 'success-box' : 'error-box'}>{msg.text}</div>}
+                <button type="submit" className="submit-btn" disabled={loading}>
+                  {loading ? <><div className="spinner" /> Please wait...</> : frgVerified ? 'Reset Password' : frgOtpSent ? 'Verify OTP' : 'Send OTP'}
+                </button>
+              </form>
             </>
           )}
 
