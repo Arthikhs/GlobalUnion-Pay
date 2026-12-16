@@ -137,6 +137,12 @@ export default function ATMCard() {
     doc.text(accInfo.accountType.toUpperCase() + ' ACCOUNT', 6, 50);
     doc.text(accInfo.accountNumber, 45, 50);
 
+    // Embed card identifier — readable in PDF text stream, visually hidden (white on white area)
+    doc.setFontSize(6);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(30, 58, 138); // same as background — invisible to eye
+    doc.text('GLOBALUNION_CARD_ID:' + (accInfo.cardNumber || accInfo.accountNumber), 1, 53);
+
     doc.save(`ATM_Card_${accInfo.accountNumber}.pdf`);
   };
 

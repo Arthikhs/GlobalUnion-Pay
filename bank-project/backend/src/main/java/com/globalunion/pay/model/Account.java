@@ -26,4 +26,8 @@ public class Account {
     private Double balance;
     private String createdOn;
     private String profilePicture;
+    @Column(unique = true)
+    private String cardNumber;
+    private String status; // ACTIVE or DELETED
+    private String deletedOn;
 }

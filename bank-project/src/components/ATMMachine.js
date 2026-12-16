@@ -1,14 +1,6 @@
 import React, { useState, useRef } from 'react';
 
-const BASE = 'http://localhost:8080/api';
-
-const fetchAccount = (accNumber) =>
-  fetch(`${BASE}/accounts/by-number/${accNumber}`, {
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${localStorage.getItem('token') || ''}`,
-    },
-  });
+const BASE = 'http://localhost:8090/api';
 
 const postWithdraw = (data) =>
   fetch(`${BASE}/transactions/withdraw`, {
@@ -135,28 +127,35 @@ export default function ATMMachine() {
     if (fileRef.current) fileRef.current.value = '';
   };
 
-  // ── File selected ──────────────────────────────────────────────────────
+  // ── Card Insert (PDF → extract card number → fetch account) ──────────────────
   const handleFileChange = async (e) => {
     const file = e.target.files[0];
     if (fileRef.current) fileRef.current.value = '';
     if (!file) return;
+    if (!file.name.toLowerCase().endsWith('.pdf')) { setError('Please select a PDF file'); return; }
 
-    if (!file.name.toLowerCase().endsWith('.pdf')) {
-      setError('Please select a PDF file'); return;
-    }
-    const match = file.name.match(/ATM_Card_(ACC\d+)\.pdf/i);
-    if (!match) {
-      setError('Invalid card. Use PDF from "Generate ATM Card"'); return;
-    }
-
-    const accNum = match[1];
     setCardName(file.name);
     setError('');
     setScreen('reading');
     setLoading(true);
 
     try {
-      const res = await fetchAccount(accNum);
+      // Read raw PDF bytes and search for embedded GLOBALUNION_CARD_ID tag
+      const arrayBuffer = await file.arrayBuffer();
+      const bytes = new Uint8Array(arrayBuffer);
+      const text = new TextDecoder('latin1').decode(bytes);
+      const match = text.match(/GLOBALUNION_CARD_ID:([A-Z0-9]+)/);
+
+      // Fallback: extract from filename ATM_Card_ACCXXXXXXX.pdf
+      const fileMatch = file.name.match(/ATM_Card_(ACC[0-9]+)\.pdf/i);
+
+      const cardId = match ? match[1] : (fileMatch ? fileMatch[1] : null);
+      if (!cardId) { setError('Invalid card. Use PDF from "Generate ATM Card"'); setScreen('welcome'); setLoading(false); return; }
+
+      // Try by account number directly
+      const res = await fetch(`${BASE}/accounts/by-number/${cardId}`, {
+        headers: { 'Authorization': `Bearer ${localStorage.getItem('token') || ''}` },
+      });
       if (!res.ok) { setError('Card not recognized by bank.'); setScreen('welcome'); setLoading(false); return; }
       const data = await res.json();
       setAccount(data);
@@ -232,12 +231,7 @@ export default function ATMMachine() {
             <p style={{ color: '#4ade80', fontSize: '1rem', fontWeight: 700, margin: 0, letterSpacing: 1 }}>WELCOME</p>
             <p style={{ color: '#60a5fa', fontSize: '0.75rem', margin: '8px 0 16px', opacity: 0.8 }}>GlobalUnion Pay ATM</p>
 
-            {/* Hidden file input */}
-            <input
-              ref={fileRef} type="file" accept=".pdf"
-              style={{ display: 'none' }}
-              onChange={handleFileChange}
-            />
+            <input ref={fileRef} type="file" accept=".pdf" style={{ display: 'none' }} onChange={handleFileChange} />
 
             <button
               style={{ ...S.btn('#1d4ed8'), width: 'auto', padding: '11px 32px', marginTop: 0, fontSize: '0.9rem' }}
@@ -246,10 +240,7 @@ export default function ATMMachine() {
               💳 INSERT CARD
             </button>
 
-            <p style={{ color: '#334155', fontSize: '0.6rem', marginTop: 10, textAlign: 'center' }}>
-              Select your ATM Card PDF
-            </p>
-
+            <p style={{ color: '#334155', fontSize: '0.6rem', marginTop: 10, textAlign: 'center' }}>Select your ATM Card PDF</p>
             {error && <p style={S.error}>{error}</p>}
 
             <div style={{ marginTop: 12, display: 'flex', gap: 4 }}>

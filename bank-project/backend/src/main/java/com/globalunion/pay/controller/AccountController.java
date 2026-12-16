@@ -25,6 +25,13 @@ public class AccountController {
         return accountRepo.findAll();
     }
 
+    @GetMapping("/by-card/{cardNumber}")
+    public ResponseEntity<?> getByCard(@PathVariable String cardNumber) {
+        return accountRepo.findByCardNumber(cardNumber)
+            .map(ResponseEntity::ok)
+            .orElse(ResponseEntity.notFound().build());
+    }
+
     @GetMapping("/by-number/{accNumber}")
     public ResponseEntity<?> getByNumber(@PathVariable String accNumber) {
         return accountRepo.findByAccountNumber(accNumber)
@@ -75,10 +82,20 @@ public class AccountController {
         }).orElse(ResponseEntity.notFound().build());
     }
 
+    @GetMapping("/deleted")
+    public List<Account> getDeleted() {
+        return accountRepo.findByStatus("DELETED");
+    }
+
     @DeleteMapping("/{id}")
     public ResponseEntity<?> delete(@PathVariable Long id) {
-        accountRepo.deleteById(id);
-        return ResponseEntity.ok().build();
+        return accountRepo.findById(id).map(account -> {
+            account.setStatus("DELETED");
+            account.setDeletedOn(java.time.LocalDate.now()
+                .format(java.time.format.DateTimeFormatter.ofPattern("dd MMM yyyy")));
+            accountRepo.save(account);
+            return ResponseEntity.ok().build();
+        }).orElse(ResponseEntity.notFound().build());
     }
 
     @PostMapping
@@ -89,9 +106,17 @@ public class AccountController {
         }
         String accNumber = "ACC" + (1000000000L + (long)(Math.random() * 9000000000L));
         String createdOn = LocalDate.now().format(DateTimeFormatter.ofPattern("dd MMM yyyy"));
+        // Generate unique 16-digit card number (4-4-4-4 format)
+        String cardNumber = String.format("%04d%04d%04d%04d",
+            (int)(Math.random() * 9000) + 1000,
+            (int)(Math.random() * 9000) + 1000,
+            (int)(Math.random() * 9000) + 1000,
+            (int)(Math.random() * 9000) + 1000);
         account.setAccountNumber(accNumber);
+        account.setCardNumber(cardNumber);
         account.setCreatedOn(createdOn);
         account.setBalance(account.getInitialDeposit());
+        account.setStatus("ACTIVE");
         Account saved = accountRepo.save(account);
 
         Transaction txn = new Transaction();

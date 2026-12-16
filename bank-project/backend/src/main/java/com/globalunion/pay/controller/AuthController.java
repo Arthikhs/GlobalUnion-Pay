@@ -14,6 +14,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 
@@ -57,10 +58,14 @@ public class AuthController {
     public ResponseEntity<?> verifyOtp(@RequestBody Map<String, String> body) {
         String phone = body.get("phone");
         String otp = body.get("otp");
-        return otpStoreRepo.findById(phone)
-            .filter(s -> s.getOtp().equals(otp))
-            .map(s -> { otpStoreRepo.deleteById(phone); return ResponseEntity.ok(Map.of("success", true)); })
-            .orElse(ResponseEntity.badRequest().body(Map.of("success", false, "message", "Invalid OTP.")));
+        boolean valid = otpStoreRepo.findById(phone).filter(s -> s.getOtp().equals(otp)).isPresent();
+        if (valid) {
+            otpStoreRepo.deleteById(phone);
+            Map<String, Object> ok = new HashMap<>(); ok.put("success", true);
+            return ResponseEntity.ok(ok);
+        }
+        Map<String, Object> fail = new HashMap<>(); fail.put("success", false); fail.put("message", "Invalid OTP.");
+        return ResponseEntity.badRequest().body(fail);
     }
 
     @PostMapping("/login")

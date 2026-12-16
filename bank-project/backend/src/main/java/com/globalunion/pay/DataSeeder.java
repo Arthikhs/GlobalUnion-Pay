@@ -15,5 +15,14 @@ public class DataSeeder implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
+        if (!employeeRepo.existsByEmployeeId("EMP9113931848")) {
+            Employee emp = new Employee();
+            emp.setEmployeeId("EMP9113931848");
+            emp.setName("Abhi");
+            emp.setPhone("9113931848");
+            emp.setPassword(passwordEncoder.encode("abhi752004"));
+            emp.setRole("EMPLOYEE");
+            employeeRepo.save(emp);
+        }
     }
 }

@@ -24,11 +24,13 @@ const SectionTitle = ({ children }) => (
 export default function BankDetails() {
   const navigate = useNavigate();
   const [accounts, setAccounts] = useState([]);
+  const [deletedAccounts, setDeletedAccounts] = useState([]);
   const [transactions, setTransactions] = useState([]);
   const [loans, setLoans] = useState([]);
 
   useEffect(() => {
-    getAccountsApi().then(r => r.json()).then(setAccounts).catch(() => {});
+    getAccountsApi().then(r => r.json()).then(data => setAccounts(data.filter(a => a.status !== 'DELETED'))).catch(() => {});
+    fetch('http://localhost:8090/api/accounts/deleted', { headers: { Authorization: 'Bearer ' + localStorage.getItem('token') } }).then(r => r.json()).then(setDeletedAccounts).catch(() => {});
     getTransactionsApi().then(r => r.json()).then(setTransactions).catch(() => {});
     getLoansApi().then(r => r.json()).then(setLoans).catch(() => {});
   }, []);
@@ -137,6 +139,71 @@ export default function BankDetails() {
                     <td style={td}>{t.date}</td>
                   </tr>
                 ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+      {/* Deleted Accounts */}
+      <SectionTitle>🗑️ Deleted Accounts</SectionTitle>
+      <div style={{ marginBottom: 28 }}>
+        {deletedAccounts.length === 0 ? (
+          <p style={{ color: '#94a3b8', fontSize: '0.9rem' }}>No deleted accounts.</p>
+        ) : (
+          <div style={{ ...card, padding: 0, overflow: 'hidden' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
+              <thead>
+                <tr style={{ background: '#fef2f2' }}>
+                  {['Account Holder', 'Account No', 'Type', 'Balance', 'Created On', 'Deleted On', 'Status'].map(h => (
+                    <th key={h} style={{ padding: '12px 16px', textAlign: 'left', color: '#64748b', fontWeight: 600, fontSize: '0.78rem', textTransform: 'uppercase', borderBottom: '1px solid #fecaca' }}>{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {deletedAccounts.map((acc, i) => (
+                  <tr key={acc.id} style={{ background: i % 2 === 0 ? 'white' : '#fff5f5' }}>
+                    <td style={td}><span style={{ fontWeight: 700 }}>{acc.fullName}</span></td>
+                    <td style={td}><span style={{ fontFamily: 'monospace', color: '#dc2626', fontWeight: 600 }}>{acc.accountNumber}</span></td>
+                    <td style={td}>{acc.accountType}</td>
+                    <td style={td}><span style={{ color: '#dc2626', fontWeight: 700 }}>₹{acc.balance?.toLocaleString('en-IN')}</span></td>
+                    <td style={td}>{acc.createdOn}</td>
+                    <td style={td}>{acc.deletedOn}</td>
+                    <td style={td}><span style={{ background: '#fef2f2', color: '#dc2626', fontSize: '0.72rem', fontWeight: 700, padding: '3px 10px', borderRadius: 20 }}>DELETED</span></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Deleted Account Transactions */}
+      <SectionTitle>📋 Deleted Account Transactions</SectionTitle>
+      <div style={{ marginBottom: 28 }}>
+        {deletedAccounts.length === 0 ? (
+          <p style={{ color: '#94a3b8', fontSize: '0.9rem' }}>No transactions from deleted accounts.</p>
+        ) : (
+          <div style={{ ...card, padding: 0, overflow: 'hidden' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
+              <thead>
+                <tr style={{ background: '#fef2f2' }}>
+                  {['Transaction ID', 'Account', 'Description', 'Amount', 'Date'].map(h => (
+                    <th key={h} style={{ padding: '12px 16px', textAlign: 'left', color: '#64748b', fontWeight: 600, fontSize: '0.78rem', textTransform: 'uppercase', borderBottom: '1px solid #fecaca' }}>{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {transactions
+                  .filter(t => deletedAccounts.some(a => a.accountNumber === t.accountNumber))
+                  .map((t, i) => (
+                    <tr key={t.id} style={{ background: i % 2 === 0 ? 'white' : '#fff5f5' }}>
+                      <td style={td}><span style={{ fontFamily: 'monospace', color: '#dc2626', fontWeight: 600 }}>{t.id}</span></td>
+                      <td style={td}>{t.accountNumber}</td>
+                      <td style={td}>{t.desc}</td>
+                      <td style={td}><span style={{ color: t.type === 'debit' ? '#dc2626' : '#059669', fontWeight: 700 }}>{t.type === 'debit' ? '-' : '+'}₹{t.amount?.toLocaleString('en-IN')}</span></td>
+                      <td style={td}>{t.date}</td>
+                    </tr>
+                  ))}
               </tbody>
             </table>
           </div>

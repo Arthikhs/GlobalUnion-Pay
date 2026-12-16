@@ -19,7 +19,7 @@ export default function CustomerDetails() {
   const [selectedLoan, setSelectedLoan] = useState(null);
 
   const load = () => {
-    getAccountsApi().then(r => r.json()).then(setAccounts).catch(() => {});
+    getAccountsApi().then(r => r.json()).then(data => setAccounts(data.filter(a => a.status !== 'DELETED'))).catch(() => {});
     getTransactionsApi().then(r => r.json()).then(setTransactions).catch(() => {});
     getLoansApi().then(r => r.json()).then(setLoans).catch(() => {});
   };
