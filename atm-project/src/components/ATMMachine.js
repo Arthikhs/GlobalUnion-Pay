@@ -1,4 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
+import * as pdfjsLib from 'pdfjs-dist';
+pdfjsLib.GlobalWorkerOptions.workerSrc = `${process.env.PUBLIC_URL}/pdf.worker.min.mjs`;
 
 // ─── Voice ─────────────────────────────────────────────────────────────────
 const speak = (text) => {
@@ -156,30 +158,51 @@ export default function ATMMachine() {
 
   // ── Voice triggers per screen ──────────────────────────────────────────
   useEffect(() => {
-    if (screen === 'welcome') speak('Welcome to GlobalUnion Pay ATM. Please insert your card.');
     if (screen === 'pin') speak(`Welcome ${account?.fullName?.split(' ')[0] || 'customer'}. Please enter your 6 digit PIN.`);
     if (screen === 'menu') speak('Please select an option from the menu.');
     if (screen === 'withdraw') speak('Please enter the amount you wish to withdraw.');
     if (screen === 'receipt') speak(`Withdrawal successful. You have withdrawn rupees ${receipt?.amount}. Your new balance is rupees ${receipt?.balance}. Please collect your cash and remove your card. Thank you.`);
   }, [screen]); // eslint-disable-line
 
+  // ── Extract account number from PDF content ───────────────────────────
+  const extractAccFromPdf = async (file) => {
+    const arrayBuffer = await file.arrayBuffer();
+    const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i);
+      const content = await page.getTextContent();
+      const text = content.items.map(item => item.str).join(' ');
+      const match = text.match(/ACC\d+/);
+      if (match) return match[0];
+      const idMatch = text.match(/GLOBALUNION_CARD_ID:(\S+)/);
+      if (idMatch) return idMatch[1];
+    }
+    return null;
+  };
+
   // ── File picker ───────────────────────────────────────────────────────
   const handleFileChange = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const match = file.name.match(/ATM_Card_(ACC[\w]+)\.pdf/i);
-    if (!match) { setError('Card not recognized. Use your ATM card PDF.'); return; }
-    const accNum = match[1];
+    if (!file.name.endsWith('.pdf')) { setError('Card not recognized. Use your ATM card PDF.'); return; }
     setCardName(file.name);
     setError('');
     setScreen('reading');
     setLoading(true);
+    // try extract from PDF content first, fallback to filename
+    let accNum = await extractAccFromPdf(file).catch(() => null);
+    if (!accNum) {
+      const match = file.name.match(/ATM_Card_([\w]+)\.pdf/i);
+      accNum = match?.[1] ?? null;
+    }
+    if (!accNum) {
+      setError('Card not recognized. Account number not found in PDF.');
+      setScreen('welcome'); setLoading(false); return;
+    }
     const res = await fetchAccount(accNum);
     if (!res.ok) {
       setError(res.msg || 'Account not found.');
-      setScreen('welcome');
-      setLoading(false);
-      return;
+      setScreen('welcome'); setLoading(false); return;
     }
     const data = await res.json();
     setAccount(data);
@@ -258,7 +281,7 @@ export default function ATMMachine() {
             <input ref={fileRef} type="file" accept=".pdf" style={{ display: 'none' }} onChange={handleFileChange} />
             <button
               style={{ ...S.btn('#1d4ed8'), width: 'auto', padding: '12px 32px', marginTop: 0, fontSize: '0.9rem' }}
-              onClick={() => { setError(''); fileRef.current.click(); }}
+              onClick={() => { speak('Welcome to GlobalUnion Pay ATM. Please insert your card.'); setError(''); fileRef.current.click(); }}
             >
               💳 INSERT CARD
             </button>

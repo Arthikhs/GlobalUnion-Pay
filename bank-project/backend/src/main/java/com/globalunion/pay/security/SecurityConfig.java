@@ -33,7 +33,8 @@ public class SecurityConfig {
             .cors(cors -> cors.configurationSource(corsSource()))
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/api/auth/login", "/api/auth/register", "/api/auth/reset-password", "/api/auth/verify-reset", "/api/auth/send-otp", "/api/auth/verify-otp", "/api/upload/**", "/h2-console/**", "/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html").permitAll()
+                .requestMatchers("/api/auth/login", "/api/auth/register", "/api/auth/reset-password", "/api/auth/verify-reset", "/api/auth/send-otp", "/api/auth/verify-otp", "/api/upload/**", "/h2-console/**", "/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html",
+                    "/api/accounts/by-number/**", "/api/accounts/by-card/**", "/api/transactions/account/**", "/api/transactions/withdraw").permitAll()
                 .requestMatchers("/api/customer/**").hasRole("CUSTOMER")
                 .requestMatchers("/api/accounts/**", "/api/transactions/**", "/api/loans/**").hasRole("EMPLOYEE")
                 .anyRequest().authenticated()
