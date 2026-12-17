@@ -215,7 +215,7 @@ A production-grade UPI payment platform inspired by PhonePe, Google Pay, and Raz
 
 - 📱 PhonePe-style payment flow — Phone/UPI → Validate → Amount → PIN → Success
 - 🔔 Real-time notifications via Spring WebSocket + Apache Kafka
-- 🛡️ Fraud detection with Spring AOP + Redis pattern analysis
+- 🛡️ Fraud detection with Kafka + Redis velocity checks + MySQL anomaly detection + AWS SNS alerts
 - 📦 Spring Batch for bulk transaction settlement
 - ⚡ Redis caching for user profiles, balances, UPI validation
 - 🔐 JWT + Spring Security with role-based access control (USER / MERCHANT / ADMIN)
@@ -263,7 +263,7 @@ A production-grade UPI payment platform inspired by PhonePe, Google Pay, and Raz
 | **Wallet Service** | 8085 | Balance management, add money, deductions |
 | **Transaction Service** | 8086 | Transaction history, Spring Batch, MySQL |
 | **Notification Service** | 8087 | WebSocket push, Kafka consumer, email/SMS |
-| **Fraud Service** | 8088 | Risk scoring, AOP interceptors, pattern detection |
+| **Fraud Service** | 8088 | Risk scoring, velocity checks, daily average anomaly, account freeze |
 | **Analytics Service** | 8089 | Dashboard stats, Kafka consumer, reporting |
 | **Merchant Service** | 8090 | Merchant portal, QR generation, settlements |
 
